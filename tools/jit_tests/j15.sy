@@ -1,0 +1,11 @@
+int main() {
+    int i = 0;
+    int s = 0;
+    while (i < 3) {
+        static int t = 5;
+        t = t + 1;
+        s = s + t;
+        i = i + 1;
+    }
+    return s;
+}

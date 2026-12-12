@@ -1,0 +1,30 @@
+int main() {
+    char c = 'b';
+    switch (c) {
+        case 'a': printf("A"); break;
+        default: printf("D");
+        case 'b': printf("B");
+        case 'c': printf("C"); break;
+        case 'd': printf("X");
+    }
+    printf("|");
+    c = 'z';
+    switch (c) {
+        case 'a': printf("A"); break;
+        default: printf("D");
+        case 'b': printf("B");
+        case 'c': printf("C"); break;
+        case 'd': printf("X");
+    }
+    printf("|");
+    c = 'a';
+    switch (c) {
+        case 'a': printf("A"); break;
+        default: printf("D");
+        case 'b': printf("B");
+        case 'c': printf("C"); break;
+        case 'd': printf("X");
+    }
+    printf("\n");
+    return 0;
+}

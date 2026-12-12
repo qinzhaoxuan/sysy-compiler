@@ -1,0 +1,5 @@
+int main() {
+    char a = (char)200;
+    if (a > (char)100) return 1;
+    return 0;
+}

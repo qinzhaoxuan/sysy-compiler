@@ -1,0 +1,6 @@
+int main() {
+    char s[4] = "abc";
+    get_string(s, 0);
+    printf("%s\n", s);
+    return 0;
+}

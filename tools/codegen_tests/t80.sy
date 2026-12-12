@@ -1,0 +1,7 @@
+const int X = 7 / 2;
+const int Y = 7 % 2;
+int a[X + Y] = {1, 2, 3, 4};
+int main() {
+    printf("%d %d\n", a[3], Y);
+    return 0;
+}

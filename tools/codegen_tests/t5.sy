@@ -1,0 +1,9 @@
+int f() {
+    static int x = 0;
+    x = x + 1;
+    return x;
+}
+int main() {
+    printf("%d %d %d\n", f(), f(), f());
+    return 0;
+}

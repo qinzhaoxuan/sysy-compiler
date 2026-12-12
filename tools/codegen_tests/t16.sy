@@ -1,0 +1,9 @@
+int f(int i) {
+    static int a[3] = {1, 2, 3};
+    a[i] = a[i] + 1;
+    return a[i];
+}
+int main() {
+    printf("%d %d %d\n", f(0), f(0), f(2));
+    return 0;
+}

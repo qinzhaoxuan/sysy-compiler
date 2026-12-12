@@ -1,0 +1,9 @@
+int main() {
+    char c = 'a';
+    c = c + (char)2;
+    printf("%c %d\n", c, (int)c);
+    c = (char)255;
+    c = c + (char)1;
+    printf("%d\n", (int)c);
+    return 0;
+}

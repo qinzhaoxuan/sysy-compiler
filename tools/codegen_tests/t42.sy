@@ -1,0 +1,6 @@
+char c = (char)250;
+int main() {
+    char d = c + (char)10;
+    printf("%d %d\n", (int)c, (int)d);
+    return 0;
+}

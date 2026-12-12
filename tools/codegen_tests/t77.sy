@@ -1,0 +1,6 @@
+const int A[3] = {10, 20, 30};
+int main() {
+    int i = 1;
+    printf("%d %d\n", A[i], A[0]);
+    return 0;
+}

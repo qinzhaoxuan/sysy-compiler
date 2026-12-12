@@ -1,0 +1,17 @@
+int g[5] = {1, 2, 3, 4, 5};
+int sum(int a[], int n) {
+    int s = 0;
+    int i = 0;
+    while (i < n) {
+        s = s + a[i];
+        i = i + 1;
+    }
+    return s;
+}
+int add6(int a, int b, int c, int d, int e, int f) {
+    return a + b + c + d + e + f;
+}
+int main() {
+    int x[3] = {7, 8, 9};
+    return sum(x, 3) + sum(g, 5) + add6(1, 2, 3, 4, 5, 6);
+}

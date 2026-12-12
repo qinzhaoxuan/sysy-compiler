@@ -1,0 +1,10 @@
+void p(char c) {
+    put_char(c);
+}
+int main() {
+    p('o');
+    p('k');
+    put_char('\n');
+    ;
+    return 0;
+}

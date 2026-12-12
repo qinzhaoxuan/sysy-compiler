@@ -1,0 +1,21 @@
+# 编译产物
+out/
+*.class
+*.jar
+
+# 运行输出（每次编译重新生成）
+error.txt
+symbol.txt
+llvm_ir.txt
+mips.txt
+
+# IDE
+.idea/
+*.iml
+
+# 第三方模拟器（需自行下载 MARS 4.5）
+tools/mars/
+
+# Python 缓存
+__pycache__/
+*.pyc

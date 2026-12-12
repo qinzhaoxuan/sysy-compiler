@@ -1,0 +1,13 @@
+int f(int a[], char c, int n) {
+    int s = (int)c;
+    int i = 0;
+    while (i < n) {
+        s = s + a[i];
+        i = i + 1;
+    }
+    return s;
+}
+int main() {
+    int x[3] = {10, 20, 30};
+    return f(x, 'A', 3);
+}

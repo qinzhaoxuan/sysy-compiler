@@ -1,0 +1,66 @@
+const int N = 5, M = 2;
+int gv;
+char gc = 'a';
+int garr[3] = {1, 2, 3};
+char gstr[5] = "abcd";
+
+void vf(){
+    return;
+}
+
+char cf(char c, int arr[]){
+    int i = 0;
+    static int s = 1;
+    s = s + 1;
+    if (c > 'a') {
+        i = 1;
+    } else {
+        i = 2;
+    }
+    while (i < 3) {
+        i = i + 1;
+        if (i == 2) {
+            continue;
+        }
+        break;
+    }
+    switch (c) {
+        case 'a':
+            i = 1;
+            break;
+        case 'b':
+            i = 2;
+            break;
+        default:
+            i = 3;
+    }
+    printf("%d %c %s\n", i, c, gstr);
+    arr[0] = i;
+    return c;
+}
+
+int ifun(int a, int b){
+    int r = a + b * 2 / 3 % 4 - a;
+    r = +r;
+    r = -r;
+    r = (int)r;
+    gv = r;
+    if (!r && r != 1 || r >= 2 && r <= 3) {
+        r = 1;
+    } else {
+        r = 0;
+    }
+    return r;
+}
+
+int main(){
+    int x = 0;
+    x = ifun(1, 2);
+    x = x + (int)cf('a', garr);
+    vf();
+    gc = 'z';
+    x = x + 1;
+    printf("%d\n", x);
+    printf("hello\n");
+    return 0;
+}

@@ -1,0 +1,6 @@
+int main() {
+    int a[4] = {1, 2};
+    char s[5] = "ab";
+    printf("%d %d %d %d %s\n", a[0], a[1], a[2], a[3], s);
+    return 0;
+}

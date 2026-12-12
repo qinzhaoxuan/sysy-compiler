@@ -1,0 +1,9 @@
+int main() {
+    char a = (char)200;
+    char b = (char)3;
+    char c = a / b;
+    char d = a + b;
+    char e = (char)255;
+    e = e + (char)1;
+    return (int)c * 1000 + (int)d * 10 + (int)e;
+}

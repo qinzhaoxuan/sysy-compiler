@@ -1,0 +1,15 @@
+int g[5] = {1, 2, 3};
+int f(int a[], int n) {
+    int s = 0;
+    int i = 0;
+    while (i < n) {
+        s = s + a[i];
+        i = i + 1;
+    }
+    return s;
+}
+int main() {
+    int a[4] = {10, 20, 30, 40};
+    printf("%d %d %d\n", f(a, 4), g[4], g[0]);
+    return 0;
+}

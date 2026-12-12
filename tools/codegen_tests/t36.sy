@@ -1,0 +1,6 @@
+int main() {
+    int a = -2147483647;
+    int b = 1000000000;
+    printf("%d %d %d\n", a, b, a + b);
+    return 0;
+}

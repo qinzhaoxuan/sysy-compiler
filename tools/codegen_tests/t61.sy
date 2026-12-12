@@ -1,0 +1,7 @@
+int f(int a, int b, int c, int d, int e, int f, int g, int h, int i, int j) {
+    return a - b + c - d + e - f + g - h + i - j;
+}
+int main() {
+    printf("%d\n", f(10, 1, 9, 2, 8, 3, 7, 4, 6, 5));
+    return 0;
+}

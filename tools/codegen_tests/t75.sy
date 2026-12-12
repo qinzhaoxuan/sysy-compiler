@@ -1,0 +1,5 @@
+int main() {
+    printf("%c", get_char());
+    printf("\n");
+    return 0;
+}

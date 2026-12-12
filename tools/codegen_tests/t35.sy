@@ -1,0 +1,9 @@
+void show(char s[]) {
+    printf("%s!", s);
+}
+int main() {
+    char s[6] = "test";
+    show(s);
+    printf("\n");
+    return 0;
+}

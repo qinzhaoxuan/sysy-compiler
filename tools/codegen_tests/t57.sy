@@ -1,0 +1,8 @@
+int main() {
+    char a = (char)1;
+    char b = -a;
+    char z = (char)0;
+    char n = -z;
+    printf("%d %d\n", (int)b, (int)n);
+    return 0;
+}

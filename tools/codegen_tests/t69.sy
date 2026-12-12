@@ -1,0 +1,6 @@
+char c;
+char s[4] = "ab";
+int main() {
+    printf("%d %c%c %d\n", (int)c, s[0], s[1], (int)s[2]);
+    return 0;
+}

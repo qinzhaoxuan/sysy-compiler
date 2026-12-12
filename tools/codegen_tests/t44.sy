@@ -1,0 +1,7 @@
+char addc(char a, char b) {
+    return a + b;
+}
+int main() {
+    printf("%d %d\n", (int)addc((char)200, (char)100), (int)addc((char)1, (char)2));
+    return 0;
+}

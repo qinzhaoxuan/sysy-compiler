@@ -1,0 +1,7 @@
+int main() {
+    int x = 0;
+    if (!x == 0) printf("a");
+    if (!x == 1) printf("b");
+    printf("\n");
+    return 0;
+}

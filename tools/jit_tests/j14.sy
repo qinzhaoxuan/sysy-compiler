@@ -1,0 +1,18 @@
+int main() {
+    int a = 1;
+    int b = 2;
+    int s = 0;
+    switch (a) {
+        case 1:
+            switch (b) {
+                case 1: s = s + 1; break;
+                case 2: s = s + 2; break;
+                default: s = s + 3;
+            }
+            s = s + 10;
+            break;
+        case 2:
+            s = s + 100;
+    }
+    return s;
+}

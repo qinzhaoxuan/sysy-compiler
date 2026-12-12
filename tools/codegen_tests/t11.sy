@@ -1,0 +1,11 @@
+int sum5(int a, int b, int c, int d, int e) {
+    return a + b + c + d + e;
+}
+char next(char c) {
+    char one = (char)1;
+    return c + one;
+}
+int main() {
+    printf("%d %c\n", sum5(1, 2, 3, 4, 5), next('a'));
+    return 0;
+}

@@ -1,0 +1,9 @@
+int main() {
+    char a = (char)0;
+    char b = (char)2;
+    if (a && b) printf("x");
+    if (!a) printf("y");
+    if (a || b) printf("z");
+    printf("\n");
+    return 0;
+}

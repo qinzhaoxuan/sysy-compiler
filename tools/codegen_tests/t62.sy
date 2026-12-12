@@ -1,0 +1,10 @@
+int f(int n) {
+    int a[2] = {0, 0};
+    a[0] = n;
+    if (n <= 0) return 0;
+    return a[0] + f(n - 1);
+}
+int main() {
+    printf("%d\n", f(5));
+    return 0;
+}

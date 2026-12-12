@@ -1,0 +1,15 @@
+int main() {
+    int s = 0;
+    int i = 0;
+    while (i < 6) {
+        switch (i) {
+            case 0: s = s + 1;
+            case 1: s = s + 10; break;
+            case 2: s = s + 100;
+            default: s = s + 1000;
+            case 3: s = s + 5;
+        }
+        i = i + 1;
+    }
+    return s;
+}

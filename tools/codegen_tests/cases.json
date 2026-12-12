@@ -1,0 +1,326 @@
+{
+ "t1.sy": {
+  "input": "",
+  "expected": "45 55\n"
+ },
+ "t10.sy": {
+  "input": "",
+  "expected": "16\n"
+ },
+ "t11.sy": {
+  "input": "",
+  "expected": "15 b\n"
+ },
+ "t12.sy": {
+  "input": "hello\nZ",
+  "expected": "hello\n!\n90\n"
+ },
+ "t13.sy": {
+  "input": "",
+  "expected": "3\n5\n"
+ },
+ "t14.sy": {
+  "input": "",
+  "expected": "36\n"
+ },
+ "t15.sy": {
+  "input": "",
+  "expected": "ok\n"
+ },
+ "t16.sy": {
+  "input": "",
+  "expected": "2 3 4\n"
+ },
+ "t17.sy": {
+  "input": "",
+  "expected": "BC|DBC|A\n"
+ },
+ "t18.sy": {
+  "input": "",
+  "expected": "7 44 abc\n"
+ },
+ "t19.sy": {
+  "input": "",
+  "expected": "1 2 3\n"
+ },
+ "t2.sy": {
+  "input": "",
+  "expected": "100 0 1\n"
+ },
+ "t20.sy": {
+  "input": "",
+  "expected": "99 6\n"
+ },
+ "t21.sy": {
+  "input": "",
+  "expected": "2\n"
+ },
+ "t22.sy": {
+  "input": "",
+  "expected": "1 2 3 4\n"
+ },
+ "t23.sy": {
+  "input": "",
+  "expected": "15 16 17 48\n"
+ },
+ "t24.sy": {
+  "input": "",
+  "expected": "1 4 7 10\n"
+ },
+ "t25.sy": {
+  "input": "",
+  "expected": "a\n"
+ },
+ "t26.sy": {
+  "input": "",
+  "expected": "yny\n"
+ },
+ "t27.sy": {
+  "input": "",
+  "expected": "-3 -1 -3 1\n"
+ },
+ "t28.sy": {
+  "input": "",
+  "expected": "66 2\n"
+ },
+ "t29.sy": {
+  "input": "",
+  "expected": "45\n"
+ },
+ "t3.sy": {
+  "input": "",
+  "expected": "c 99\n0\n"
+ },
+ "t30.sy": {
+  "input": "",
+  "expected": "36\n"
+ },
+ "t31.sy": {
+  "input": "",
+  "expected": "d\n"
+ },
+ "t32.sy": {
+  "input": "",
+  "expected": "1 2\n"
+ },
+ "t33.sy": {
+  "input": "",
+  "expected": "11 12 h\n"
+ },
+ "t34.sy": {
+  "input": "",
+  "expected": "6\n"
+ },
+ "t35.sy": {
+  "input": "",
+  "expected": "test!\n"
+ },
+ "t36.sy": {
+  "input": "",
+  "expected": "-2147483647 1000000000 -1147483647\n"
+ },
+ "t37.sy": {
+  "input": "",
+  "expected": "5 0 10\n"
+ },
+ "t38.sy": {
+  "input": "-7\n",
+  "expected": "-14\n"
+ },
+ "t39.sy": {
+  "input": "",
+  "expected": "3 3\n"
+ },
+ "t4.sy": {
+  "input": "",
+  "expected": "321\n"
+ },
+ "t40.sy": {
+  "input": "",
+  "expected": "28\n"
+ },
+ "t41.sy": {
+  "input": "",
+  "expected": "a1 b2 c3\n"
+ },
+ "t42.sy": {
+  "input": "",
+  "expected": "250 4\n"
+ },
+ "t43.sy": {
+  "input": "",
+  "expected": "5\n"
+ },
+ "t44.sy": {
+  "input": "",
+  "expected": "44 3\n"
+ },
+ "t45.sy": {
+  "input": "",
+  "expected": "one 1\n"
+ },
+ "t46.sy": {
+  "input": "",
+  "expected": "3 103\n"
+ },
+ "t47.sy": {
+  "input": "",
+  "expected": "42 75\n"
+ },
+ "t48.sy": {
+  "input": "hi\n",
+  "expected": "[hi\n]h\n"
+ },
+ "t49.sy": {
+  "input": "",
+  "expected": "3 2 3 4 6 11\n"
+ },
+ "t5.sy": {
+  "input": "",
+  "expected": "1 2 3\n"
+ },
+ "t50.sy": {
+  "input": "",
+  "expected": "8 9 11 12\n"
+ },
+ "t51.sy": {
+  "input": "",
+  "expected": "30 10\n"
+ },
+ "t52.sy": {
+  "input": "",
+  "expected": "3 -5 7\n"
+ },
+ "t53.sy": {
+  "input": "",
+  "expected": "ok\n"
+ },
+ "t54.sy": {
+  "input": "Q",
+  "expected": "y\nQ\n"
+ },
+ "t55.sy": {
+  "input": "",
+  "expected": "a\n"
+ },
+ "t56.sy": {
+  "input": "",
+  "expected": "a\nb\n"
+ },
+ "t57.sy": {
+  "input": "",
+  "expected": "255 0\n"
+ },
+ "t58.sy": {
+  "input": "",
+  "expected": "yz\n"
+ },
+ "t59.sy": {
+  "input": "",
+  "expected": "1111\n"
+ },
+ "t6.sy": {
+  "input": "",
+  "expected": "00"
+ },
+ "t60.sy": {
+  "input": "",
+  "expected": "abc\n"
+ },
+ "t61.sy": {
+  "input": "",
+  "expected": "25\n"
+ },
+ "t62.sy": {
+  "input": "",
+  "expected": "15\n"
+ },
+ "t63.sy": {
+  "input": "",
+  "expected": "1 6 1\n"
+ },
+ "t64.sy": {
+  "input": "",
+  "expected": "b\n"
+ },
+ "t65.sy": {
+  "input": "",
+  "expected": "1 2 0 0 ab\n"
+ },
+ "t66.sy": {
+  "input": "",
+  "expected": "1 2 3 2\n"
+ },
+ "t67.sy": {
+  "input": "xy\n",
+  "expected": "[xy\n]"
+ },
+ "t68.sy": {
+  "input": "",
+  "expected": "101\n"
+ },
+ "t69.sy": {
+  "input": "",
+  "expected": "0 ab 0\n"
+ },
+ "t7.sy": {
+  "input": "21\n",
+  "expected": "42\n"
+ },
+ "t70.sy": {
+  "input": "",
+  "expected": "abc\n"
+ },
+ "t71.sy": {
+  "input": "",
+  "expected": "10\n"
+ },
+ "t72.sy": {
+  "input": "",
+  "expected": "315\n"
+ },
+ "t73.sy": {
+  "input": "",
+  "expected": "12\n"
+ },
+ "t74.sy": {
+  "input": "",
+  "expected": "15 15 5\n"
+ },
+ "t75.sy": {
+  "input": "Q",
+  "expected": "Q\n"
+ },
+ "t76.sy": {
+  "input": "",
+  "expected": "21\n"
+ },
+ "t77.sy": {
+  "input": "",
+  "expected": "20 10\n"
+ },
+ "t78.sy": {
+  "input": "",
+  "expected": "1 2 3\n"
+ },
+ "t79.sy": {
+  "input": "",
+  "expected": "ok\n"
+ },
+ "t8.sy": {
+  "input": "",
+  "expected": "213"
+ },
+ "t80.sy": {
+  "input": "",
+  "expected": "4 1\n"
+ },
+ "t81.sy": {
+  "input": "",
+  "expected": "5 5 8\n"
+ },
+ "t9.sy": {
+  "input": "",
+  "expected": "abxyz"
+ }
+}

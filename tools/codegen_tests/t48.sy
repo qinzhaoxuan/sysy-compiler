@@ -1,0 +1,9 @@
+void rd(char s[], int n) {
+    get_string(s, n);
+}
+int main() {
+    char b[8];
+    rd(b, 8);
+    printf("[%s]%c\n", b, b[0]);
+    return 0;
+}

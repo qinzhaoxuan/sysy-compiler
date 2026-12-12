@@ -1,0 +1,6 @@
+int g[0];
+int main() {
+    int a[0];
+    printf("ok\n");
+    return 0;
+}

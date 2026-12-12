@@ -1,0 +1,14 @@
+int main() {
+    char a = (char)1;
+    char b = (char)2;
+    char c = (char)3;
+    char z = (char)0;
+    if (a < b < c) printf("y"); else printf("n");
+    if (a < b < z) printf("y"); else printf("n");
+    int x = 1;
+    int y = 2;
+    int w = 3;
+    if (x < y < w) printf("y"); else printf("n");
+    printf("\n");
+    return 0;
+}

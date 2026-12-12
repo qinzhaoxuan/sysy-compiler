@@ -1,0 +1,8 @@
+const int K = 2;
+int g = K * 3 + 1;
+char c = (char)300;
+char s[3] = "abcdef";
+int main() {
+    printf("%d %d %c%c%c\n", g, (int)c, s[0], s[1], s[2]);
+    return 0;
+}

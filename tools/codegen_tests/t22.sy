@@ -1,0 +1,9 @@
+int g = 0;
+int v() {
+    g = g + 1;
+    return g;
+}
+int main() {
+    printf("%d %d %d %d\n", v(), v(), v(), v());
+    return 0;
+}

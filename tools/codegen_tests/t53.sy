@@ -1,0 +1,8 @@
+void f() { }
+void g() { { } }
+int main() {
+    f();
+    g();
+    printf("ok\n");
+    return 0;
+}

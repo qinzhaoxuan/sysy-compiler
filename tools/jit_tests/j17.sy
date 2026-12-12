@@ -1,0 +1,10 @@
+char s[5] = "abcd";
+int main() {
+    int i = 0;
+    int r = 0;
+    while (i < 4) {
+        r = r + (int)s[i];
+        i = i + 1;
+    }
+    return r;
+}

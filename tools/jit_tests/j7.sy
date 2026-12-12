@@ -1,0 +1,11 @@
+int main() {
+    char a = (char)1;
+    char b = (char)2;
+    char c = (char)3;
+    char z = (char)0;
+    int s = 0;
+    if (a < b < c) s = s + 1;
+    if (a < b < z) s = s + 10;
+    if (3 < 2 < 1) s = s + 100;
+    return s;
+}

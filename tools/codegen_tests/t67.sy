@@ -1,0 +1,6 @@
+char buf[8];
+int main() {
+    get_string(buf, 8);
+    printf("[%s]", buf);
+    return 0;
+}

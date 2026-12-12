@@ -1,0 +1,10 @@
+int f(int x, int a[]) {
+    x = x + a[0];
+    a[1] = x;
+    return x;
+}
+int main() {
+    int a[2] = {5, 0};
+    printf("%d %d %d\n", f(10, a), a[1], a[0]);
+    return 0;
+}

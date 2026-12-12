@@ -1,0 +1,8 @@
+int main() {
+    char a = (char)200;
+    char b = (char)3;
+    char q = a / b;
+    char r = a % b;
+    printf("%d %d\n", (int)q, (int)r);
+    return 0;
+}

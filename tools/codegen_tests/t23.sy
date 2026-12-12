@@ -1,0 +1,25 @@
+int a[3] = {5, 6, 7};
+void add(int x[], int n) {
+    int i = 0;
+    while (i < n) {
+        x[i] = x[i] + 10;
+        i = i + 1;
+    }
+}
+int sum(int x[], int n) {
+    int s = 0;
+    int i = 0;
+    while (i < n) {
+        s = s + x[i];
+        i = i + 1;
+    }
+    return s;
+}
+int mid(int x[], int n) {
+    return sum(x, n);
+}
+int main() {
+    add(a, 3);
+    printf("%d %d %d %d\n", a[0], a[1], a[2], mid(a, 3));
+    return 0;
+}

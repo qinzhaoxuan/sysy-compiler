@@ -1,0 +1,6 @@
+int main() {
+    const int N = 2;
+    int a[N + 1] = {1, 2, 3};
+    printf("%d %d %d\n", a[0], a[1], a[2]);
+    return 0;
+}
