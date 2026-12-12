@@ -7,9 +7,9 @@
 | 实现语言 | Java 8，不使用第三方库 |
 | 中间代码 | LLVM IR 文本（`llvm_ir.txt`，类型化指针） |
 | 目标代码 | MIPS 汇编（`mips.txt`；`config.json` 中 `objectCode = MIPS`，MARS 系统调用） |
-| 工程目录 | `C:\Users\23925\Desktop\on` |
-| 文档版本 | v1.1，2026-11-18 |
-| 当前进度 | 词法、语法、语义、中间代码生成、LLVM IR 输出、MIPS 后端已完成；优化框架已就绪 |
+| 工程规模 | 5,998 行 Java，37 个源文件（7 个包） |
+| 文档版本 | v1.2，2026-12-12 |
+| 当前进度 | 词法、语法、语义、中间代码生成、常量折叠、LLVM IR 输出、MIPS 后端全部完成；进阶优化（mem2reg / CSE / LICM）为扩展点 |
 
 **版本历史**
 
@@ -18,6 +18,7 @@
 | v0.1 | 编码前 | 总体架构、前端词法/语法/语义设计、错误处理策略 |
 | v1.0 | 2026-10-22 | 前端实现完成；补充中端 IR、优化、LLVM 输出设计与实现状态 |
 | v1.1 | 2026-11-18 | 实现 LLVM 风格内存 IR、常量求值/折叠、LLVM IR emitter、MIPS 后端与回归测试 |
+| v1.2 | 2026-12-12 | 与源码逐项核对：修正工程路径与规模、附录 G 索引补全、附录 H 补 MIPS 与 IR 自校验条目 |
 
 > **文档定位。** 本文档是编译器的设计基线，最初按“编码之前先写设计”的方式编写，随后在每个实验阶段完成后补充实现状态。它描述的是**应该怎样实现、模块之间遵守什么契约、为什么这样取舍**，不是代码的使用说明；使用说明见 `README.md`。
 >
@@ -26,8 +27,8 @@
 **阅读路线**
 
 - 第一次读代码、准备新增文法：先读配套的 `GUIDE.md`（项目导读与新增文法操作指南）；
-- 只关心当前已实现的前端：读第 2 章、第 4–6 章；
-- 准备实现中间代码/优化：先读 2.4、6.11，再读第 7–9 章；
+- 只关心前端：读第 2 章、第 4–6 章；
+- 理解中间代码与优化：先读 2.4、6.11，再读第 7–9 章（实现细节见 `AST_TO_IR.md`、`CODEGEN_ARCHITECTURE.md`）；
 - 准备提交/排查平台差异：读 10–11 章、附录 A/C/E；
 - 评审设计取舍：读第 12 章的 ADR 表。
 
@@ -84,7 +85,7 @@ SysY 是 C 的子集，本编译器需要覆盖：
 
 ### 1.3 约束
 
-- 输入固定为工作目录下的 `testfile.txt`；输出为 `error.txt`（有错）或 `symbol.txt`（前端阶段无错），后续阶段增加目标代码输出文件。
+- 输入固定为工作目录下的 `testfile.txt`；输出按阶段推进：有错时写 `error.txt`，无错时写 `symbol.txt`，随后追加 `llvm_ir.txt` 与 `mips.txt`。
 - 提交物是**所有 `.java` 平铺在同一层、没有 `package` 声明**的目录，主类必须仍叫 `Compiler`。本地分包只是阅读方便，提交前由 `tools/make_submission.py` 拍平。
 - Java 8 语法/API；不能依赖外部 jar。
 - 文法说明保证：
@@ -165,13 +166,13 @@ testfile.txt
 
 ### 2.3 工程结构与依赖规则
 
-当前工程：
+当前工程（仓库根目录，5,998 行 / 37 个源文件）：
 
 ```
-on/
-├── Compiler.java                 主类（第一层、默认包）：读文件 → 三个阶段 → 输出
+sysy-compiler/
+├── Compiler.java                 主类（第一层、默认包）：读文件 → 各阶段 → 输出
 ├── sysy/
-│   ├── common/                   三阶段共用
+│   ├── common/                   各阶段共用
 │   │   ├── CompileError.java
 │   │   ├── Diagnostics.java
 │   │   ├── ErrorCode.java
@@ -186,28 +187,31 @@ on/
 │   │   ├── Parser.java
 │   │   ├── ASTNode.java
 │   │   └── AstType.java
-│   └── semantic/
-│       ├── SemanticAnalyzer.java
-│       ├── Symbol.java
-│       └── SymbolTable.java
+│   ├── semantic/
+│   │   ├── SemanticAnalyzer.java
+│   │   ├── Symbol.java
+│   │   └── SymbolTable.java
+│   ├── ir/                       IR 数据结构（16 个类）、IrBuilder、ConstEvaluator、IrVerifier
+│   ├── opt/                      IrPass 接口、Optimizer、ConstantFoldingPass
+│   └── codegen/                  LlvmEmitter（LLVM IR 文本）、MipsEmitter（MIPS 汇编）
+├── submit/                       平台提交用的拍平目录（由 make_submission.py 生成）
 ├── tools/
 │   ├── make_submission.py        拍平提交目录
 │   ├── mutation_sweep.py         错误恢复回归扫描
+│   ├── run_codegen_tests.py      代码生成回归（LLVM 校验 + MARS）
+│   ├── run_llvm_jit_tests.py     LLVM IR JIT 语义回归
+│   ├── codegen_tests/ jit_tests/ 回归用例（81 / 18）
 │   └── samples/*.sy
 ├── config.json
 ├── testfile.txt
-├── README.md
-└── DESIGN.md                     本文档
+├── README.md                     运行与仓库说明
+├── DESIGN.md                     本文档
+├── GUIDE.md                      项目导读与新增文法指南
+├── AST_TO_IR.md                  AST → IR 实现说明
+└── CODEGEN_ARCHITECTURE.md       中端与双后端实现架构
 ```
 
-代码生成阶段新增（已实现）：
-
-```
-sysy/ir/         IR 数据结构、IrBuilder、ConstEvaluator、IrVerifier
-sysy/opt/        pass 框架、Optimizer、ConstantFoldingPass
-sysy/codegen/    LlvmEmitter（LLVM IR 文本）、MipsEmitter（MIPS 汇编）
-tools/           run_codegen_tests.py、run_llvm_jit_tests.py、codegen_tests/、jit_tests/
-```
+> `tools/mars/Mars4_5.jar`（第三方 MARS 模拟器）不在仓库内，运行代码生成回归前需自行下载放入。
 
 **依赖方向必须单向：**
 
@@ -2401,8 +2405,8 @@ ConstExp    → AddExp
 
 | 文件 | 职责 | 状态 |
 |---|---|---|
-| `Compiler.java` | 驱动、I/O、阶段编排 | ✅ 前端 |
-| `sysy/common/ErrorCode.java` | 错误码枚举 | ✅ |
+| `Compiler.java` | 驱动、I/O、阶段编排、`--opt` 等参数解析 | ✅ |
+| `sysy/common/ErrorCode.java` | 错误码枚举（a–n 共 14 类） | ✅ |
 | `sysy/common/CompileError.java` | 单条错误 | ✅ |
 | `sysy/common/Diagnostics.java` | 错误收集/过滤/排序/消融 | ✅ |
 | `sysy/common/TypeName.java` | 5 种取值类型 | ✅ |
@@ -2411,21 +2415,28 @@ ConstExp    → AddExp
 | `sysy/lexer/TokenType.java` | 终结符常量 | ✅ |
 | `sysy/lexer/KeywordTable.java` | 关键字表 | ✅ |
 | `sysy/lexer/OperatorTable.java` | 运算符/界符表 | ✅ |
-| `sysy/parser/Parser.java` | 递归下降 + 错误恢复 | ✅ |
+| `sysy/parser/Parser.java` | 递归下降 + 错误恢复（745 行） | ✅ |
 | `sysy/parser/ASTNode.java` | 通用 AST 节点 | ✅ |
-| `sysy/parser/AstType.java` | 节点类型/形态常量 | ✅ |
-| `sysy/semantic/SemanticAnalyzer.java` | 符号表 + 语义检查 | ✅ |
+| `sysy/parser/AstType.java` | 节点类型/形态常量（509 行） | ✅ |
+| `sysy/semantic/SemanticAnalyzer.java` | 符号表 + 语义检查（814 行） | ✅ |
 | `sysy/semantic/Symbol.java` | 符号条目 | ✅ |
 | `sysy/semantic/SymbolTable.java` | 分层符号表 | ✅ |
-| `sysy/ir/*` | IR 数据结构/构建/常量求值/验证 | ✅ |
-| `sysy/opt/*` | pass 框架/常量折叠 | ✅ |
-| `sysy/codegen/*` | LLVM IR emitter + MIPS 后端 | ✅ |
+| `sysy/ir/`（16 个类） | IR 模型、`IrBuilder`（955 行）、`ConstEvaluator`（253 行）、`IrVerifier`（198 行） | ✅ |
+| `sysy/opt/`（3 个类） | `IrPass` 接口、`Optimizer` 调度、`ConstantFoldingPass` | ✅ |
+| `sysy/codegen/`（2 个类） | `LlvmEmitter`（214 行）、`MipsEmitter`（423 行） | ✅ |
+| `submit/` | `make_submission.py` 生成的拍平提交目录 | ✅ |
 | `tools/make_submission.py` | 拍平提交目录 | ✅ |
 | `tools/mutation_sweep.py` | 错误恢复扫描 | ✅ |
-| `tools/run_codegen_tests.py` | 代码生成回归（LLVM+MARS） | ✅ |
-| `tools/run_llvm_jit_tests.py` | LLVM IR JIT 语义回归 | ✅ |
-| `DESIGN.md` | 本文档 | ✅ |
+| `tools/run_codegen_tests.py` | 代码生成回归（81 例：LLVM 校验 + MARS + 期望输出） | ✅ |
+| `tools/run_llvm_jit_tests.py` | LLVM IR JIT 语义回归（18 例） | ✅ |
+| `config.json` / `testfile.txt` | 平台配置（Java + MIPS）/ 当前输入 | ✅ |
+| `README.md` | 运行、参数、模块与仓库说明 | ✅ |
+| `DESIGN.md` | 本文档：完整设计基线与 ADR | ✅ |
 | `GUIDE.md` | 项目导读与新增文法操作指南 | ✅ |
+| `AST_TO_IR.md` | AST → IR 降低的逐段实现说明 | ✅ |
+| `CODEGEN_ARCHITECTURE.md` | 中端与双后端的实现架构 | ✅ |
+
+> `tools/mars/Mars4_5.jar` 为第三方模拟器，未纳入仓库；运行代码生成回归前需自行下载放入该目录（见 `README.md`）。
 
 ---
 
@@ -2443,5 +2454,8 @@ ConstExp    → AddExp
 | static 局部 | 7.6.1、7.7 | `IrBuilder` | static 用例 |
 | printf 先求值后输出 | 7.6.8 | `IrBuilder` | printf 用例 |
 | LLVM 输出 | 9 | `LlvmEmitter` | `llvm-as` + 执行测试 |
-| 优化正确性 | 8 | `sysy/opt` | `-O0/-O1/-O2` 差分 |
+| MIPS 输出 | 9 | `MipsEmitter` | MARS 运行 + 期望输出比对 |
+| IR 结构自校验 | 7 | `IrVerifier` | `run_codegen_tests.py` 全例前置校验 |
+| 输出确定性 | 0、3 | `Diagnostics` / `IrBuilder` | 同输入多次运行逐字节比对 |
+| 优化正确性 | 8 | `sysy/opt` | `-O0/-O1` 差分（`--opt-diff`） |
 | 打包/Java 8 | 10.4–10.5 | `Compiler` / `make_submission.py` | 提交检查清单 |

@@ -2,13 +2,13 @@
 
 > **范围说明**
 >
-> 原始工程是一个已经完成**词法分析、语法分析、语义分析**的编译器雏形：它只输出
-> `error.txt` / `symbol.txt`，`Compiler.java` 里留了一个"后续阶段接口"的占位注释。
-> 本文只说明**代码生成这一部分**是怎么做的，不重复前端的词法/语法/语义设计。
+> 本文的起点是一个已经完成**词法分析、语法分析、语义分析**的编译器前端：它只输出
+> `error.txt` / `symbol.txt`，`Compiler.java` 里当时只留了一个"后续阶段"的占位注释。
+> 本文说明**代码生成这一部分**是怎么从那个状态长出来的，不重复前端的词法/语法/语义设计。
 >
-> 任务要求见 `中间代码要求.txt`：在 PCODE / LLVM IR / MIPS 中选择目标代码形式，
-> 并先生成中间代码。选定路线是 **LLVM IR 作中间代码，再由同一份中间代码生成 MIPS**，
-> `config.json` 的 `objectCode` 改为 `MIPS`。
+> 路线选择依据课程任务书（未纳入仓库）：在 PCODE / LLVM IR / MIPS 中选择目标代码形式，
+> 并先生成中间代码。最终选定 **LLVM IR 作中间代码，再由同一份中间代码生成 MIPS**，
+> `config.json` 的 `objectCode` 为 `MIPS`。
 >
 > 本文以仓库中的实际代码为准（`sysy/ir/`、`sysy/opt/`、`sysy/codegen/`、`Compiler.java`），
 > 不是设计稿；`DESIGN.md` 是面向全流程的设计文档，两者细节不一致时以源码为准。
@@ -49,7 +49,7 @@
 | 前端适配 | `ASTNode`、`Parser`、`Symbol`、`SemanticAnalyzer` | **只加标注**，不改变任何诊断行为 |
 | 驱动 | `Compiler.java` | 接入中端/后端、`--opt` 参数、输出两个目标文件 |
 | 配置 | `config.json` | `objectCode: LLVM → MIPS` |
-| 测试 | `tools/codegen_tests/`（81 例）、`tools/jit_tests/`（18 例）、`run_codegen_tests.py`、`run_llvm_jit_tests.py`、`tools/mars/` | 端到端验证代码生成 |
+| 测试 | `tools/codegen_tests/`（81 例）、`tools/jit_tests/`（18 例）、`run_codegen_tests.py`、`run_llvm_jit_tests.py` | 端到端验证代码生成（MARS 需自行下载到 `tools/mars/`） |
 | 文档/提交 | `README.md`、`DESIGN.md`、`tools/make_submission.py` 的产物 | 提交目录仍是平台要求的默认包平铺结构 |
 
 新增 Java 文件共 21 个；前端只改动了 4 个类加驱动，且改动全部是"记录语义阶段已经知道的信息"。
@@ -66,16 +66,16 @@
 
 ### 1.1 起点
 
-原始 `on/` 工程的 `sysy/` 只有：
+开工前的 `sysy/` 只有前端四个包：
 
 ```
 common/   CompileError、Diagnostics、ErrorCode
 lexer/    Lexer、Token、TokenType、KeywordTable、OperatorTable
 parser/   Parser、ASTNode、AstType
-semantic/ SemanticAnalyzer、Symbol、SymbolTable、TypeName
+semantic/ SemanticAnalyzer、Symbol、SymbolTable
 ```
 
-`Compiler.main` 在语义分析后直接输出 `symbol.txt`，并留有一段注释：
+`Compiler.main` 当时在语义分析后直接输出 `symbol.txt`，后续阶段只有一段占位注释：
 
 ```java
 // ==================== 后续阶段接口 ====================
@@ -198,7 +198,7 @@ public int[] constArray;      // 常量数组的元素值
 
 ### 3.3 实现顺序（实际落地方式）
 
-1. **读要求与前端**：确认 `Compiler.java` 的占位接入点、语义阶段的 `Symbol` 能提供什么。
+1. **读要求与前端**：确认 `Compiler.java` 中留给后续阶段的接入点、语义阶段的 `Symbol` 能提供什么。
 2. **补前端标注**：`opTokens`、`symbol`、常量值/数组长度字段；先保证前端回归不变。
 3. **定义 IR 模型**：类型、值、指令、基本块、函数、模块；此时还没有任何转换逻辑。
 4. **实现 `IrBuilder`**：按语句/表达式逐类翻译；先打通最小程序，再补特殊构造
@@ -347,7 +347,7 @@ IrValue（抽象，字段 type: IrType，方法 llvmOperand()）
 
 ## 5. `IrBuilder`：AST → IR
 
-`IrBuilder` 是代码生成的核心，约 950 行，放在 `sysy/ir/IrBuilder.java`。
+`IrBuilder` 是代码生成的核心，955 行，放在 `sysy/ir/IrBuilder.java`。
 
 ### 5.1 前置契约与状态
 
@@ -426,7 +426,7 @@ IrValue（抽象，字段 type: IrType，方法 llvmOperand()）
 | 显式转换 `(char)` | `trunc i32 → i8` |
 | `MulExp` / `AddExp` | 按 `opTokens` 从左到右串成 `BIN` 链 |
 | `RelExp` / `EqExp` | 逐级 `ICMP`，结果统一 i32 0/1；混合 char/int 时先 `zext` |
-| 逻辑 `&&` / `||` 作为值 | 基本块 + 结果槽写 0/1（见 5.6） |
+| 逻辑 `&&` / `\|\|` 作为值 | 基本块 + 结果槽写 0/1（见 5.6） |
 | 函数调用 | 用户函数：查 `IrFunction`，按签名 `CALL`；运行时库：按名字 `CALL` |
 
 类型规则（与前端语义一致，IR 只负责落实）：
@@ -515,7 +515,7 @@ IrValue（抽象，字段 type: IrType，方法 llvmOperand()）
 
 ## 7. LLVM IR 后端
 
-`sysy/codegen/LlvmEmitter.java`（约 210 行）：`IrModule → String`。
+`sysy/codegen/LlvmEmitter.java`（214 行）：`IrModule → String`。
 
 ### 7.1 方言与模块布局
 
@@ -614,7 +614,7 @@ Java 8 环境没有可用的 LLVM 库，因此 emitter 直接拼 LLVM IR 文本�
 
 ## 8. MIPS 后端
 
-`sysy/codegen/MipsEmitter.java`（约 420 行）：`IrModule → String`，面向 MARS。
+`sysy/codegen/MipsEmitter.java`（423 行）：`IrModule → String`，面向 MARS。
 
 ### 8.1 总体策略：栈帧即寄存器文件
 

@@ -4,8 +4,8 @@
 |---|---|
 | 适用对象 | 第一次接触本项目、之后需要新增文法的同学 |
 | 目标 | 看懂每个模块在做什么；能按步骤新增一条文法并测试 |
-| 配套文档 | `README.md`（运行/提交）、`DESIGN.md`（完整设计） |
-| 当前阶段 | 词法、语法、语义、中间代码（LLVM IR）、优化框架、MIPS 后端均已完成 |
+| 配套文档 | `README.md`（运行/参数）、`DESIGN.md`（完整设计）、`AST_TO_IR.md`（AST → IR）、`CODEGEN_ARCHITECTURE.md`（中端与双后端） |
+| 当前阶段 | 词法、语法、语义、中间代码（LLVM 风格内存 IR）、常量折叠、LLVM IR 输出、MIPS 后端均已完成 |
 
 > 这份文档是**入门 + 操作手册**，不是完整设计文档。
 > 第一次读代码时按本文的顺序走；需要理解“为什么这样设计”时再查 `DESIGN.md` 的对应章节。
@@ -97,8 +97,8 @@ AST → IrBuilder → IrModule → Optimizer → IrVerifier
 ## 2. 文件地图
 
 ```
-on/
-├── Compiler.java                 主类：读文件 → 三个阶段 → 写结果
+sysy-compiler/                    仓库根目录（5,998 行 / 37 个源文件）
+├── Compiler.java                 主类：读文件 → 各阶段 → 写结果
 ├── sysy/
 │   ├── common/                   三个阶段共用
 │   │   ├── ErrorCode.java        错误码 a–n
@@ -136,14 +136,16 @@ on/
 │   ├── mutation_sweep.py         错误恢复回归扫描
 │   ├── run_codegen_tests.py      代码生成回归（LLVM 校验 + MARS）
 │   ├── run_llvm_jit_tests.py     LLVM IR JIT 语义回归（可选）
-│   ├── codegen_tests/ jit_tests/ 回归用例
-│   ├── mars/Mars4_5.jar          MARS 模拟器（本地测试）
+│   ├── codegen_tests/ jit_tests/ 回归用例（81 / 18）
 │   └── samples/*.sy              扫描用的正确样例
+├── submit/                       平台提交用的拍平目录（make_submission.py 生成）
 ├── testfile.txt                  当前输入
 ├── config.json                   平台配置（Java + MIPS）
-├── README.md                     运行/提交说明
+├── README.md                     运行/参数/仓库说明
 ├── DESIGN.md                     完整设计文档
-└── GUIDE.md                      本文档
+├── GUIDE.md                      本文档
+├── AST_TO_IR.md                  AST → IR 实现说明
+└── CODEGEN_ARCHITECTURE.md       中端与双后端实现架构
 ```
 
 一句话版本：
@@ -163,9 +165,9 @@ on/
 **不需要改/不要直接上传的东西：**
 
 - `submit/`：`make_submission.py` 生成的提交目录，不要手改；
-- `.idea/`、`on.iml`：IDEA 工程配置；
-- `error.txt` / `symbol.txt`：运行产物；
-- `pdf_pypdf.txt`：PDF 的文本提取，查文法时方便搜索。
+- `error.txt` / `symbol.txt` / `llvm_ir.txt` / `mips.txt`：运行产物，已在 `.gitignore` 中；
+- `tools/mars/`：第三方 MARS 模拟器，**不在仓库内**；跑代码生成回归前自行下载 `Mars4_5.jar` 放入该目录；
+- `.idea/`、`*.iml`：IDEA 工程配置，已在 `.gitignore` 中，不会上传。
 
 ---
 
@@ -173,43 +175,54 @@ on/
 
 ### 3.1 `Compiler.java`：总调度
 
-**职责**：程序入口、读输入、按顺序调用三个阶段、决定输出哪个文件。
+**职责**：程序入口、解析命令行参数、读输入、按顺序调用各阶段、决定写出哪些文件。
 
-核心流程（`main`）：
+核心流程（`main`，省略参数解析）：
 
 ```java
-String source = readSource("testfile.txt");
+String source = readSource(inputPath);          // 默认 testfile.txt，可用 -i 指定
 Diagnostics diagnostics = new Diagnostics();
 
+// ===== 前端三个阶段 =====
 List<Token> tokens = new Lexer(source, diagnostics).tokenize();
 ASTNode compUnit   = new Parser(tokens, diagnostics).parseCompUnit();
-
 SemanticAnalyzer sema = new SemanticAnalyzer(diagnostics);
 sema.analyze(compUnit);
 
-new File("error.txt").delete();
-new File("symbol.txt").delete();
+// ===== 中端 / 后端（仅当无错）=====
+String llvmText = null, mipsText = null;
+if (!diagnostics.hasErrors()) {
+    IrModule ir = new IrBuilder(compUnit).build();
+    Optimizer.optimize(ir, optLevel);            // -O0 默认关闭
+    IrVerifier.verify(ir);                       // 类型/控制流自检
+    llvmText = new LlvmEmitter().emit(ir);
+    mipsText = new MipsEmitter().emit(ir);
+}
 
+// ===== 输出：有错只写 error.txt；无错写 symbol/llvm_ir/mips =====
 if (diagnostics.hasErrors()) {
     writeErrorFile(diagnostics.merged(), verbose);
 } else {
     writeSymbolFile(sema.getSymtab().getSortedSymbols(), verbose);
+    writeText(LLVM_FILE, llvmText, verbose);
+    writeText(MIPS_FILE, mipsText, verbose);
 }
 ```
 
 几个细节：
 
-- `readSource` 按行读入并补 `\n`；当前使用 `FileReader` 的平台默认编码（平台通常是 UTF-8）。
+- `readSource` 按行读入并补 `\n`；使用 `FileReader` 的平台默认编码（平台通常是 UTF-8）。
 - `writeErrorFile` 输出 `diagnostics.merged()`，不是原始列表；`merged()` 会做消融开关过滤、排序、去重。
 - `writeSymbolFile` 输出 `Symbol.typeName()` 拼出的类型名。
 - `-v` / `--verbose` 只影响控制台打印，不影响文件内容。
-- `main` 里预留了“中间代码生成/目标代码生成”的接入位置（注释）。
+- 中端抛 `RuntimeException` 时两个目标文件都不写（宁可评测失败，也不产出半成品）。
+- 有语义错误时**不进入**中端——这是文法说明的硬约束，也省掉了一堆“错误 AST 如何 lowering”的防御代码。
 
 **你什么时候会改它：**
 
-- 新增输出文件/输出模式（例如 `llvm_ir.txt`）；
-- 接入新阶段（IrBuilder/Optimizer/LlvmEmitter）；
-- 改命令行参数。
+- 新增输出文件/输出模式；
+- 新增命令行参数；
+- 调整阶段顺序或错误短路策略。
 
 **加文法时一般不用改它。**
 
@@ -723,6 +736,19 @@ python tools/mutation_sweep.py tools/samples/你的样例.sy
 
 放**正确**的样例程序（mutation sweep 会删字符，程序本身必须合法）。新增文法后，建议加一个覆盖新语法的正确样例。
 
+#### `run_codegen_tests.py` / `run_llvm_jit_tests.py`
+
+代码生成的端到端回归，与前端回归是两套东西：
+
+```bash
+python tools/run_codegen_tests.py             # 81 例：LLVM 校验 + MARS 运行 + 期望输出比对
+python tools/run_codegen_tests.py --opt-diff  # 追加要求 -O0 / -O1 程序输出一致
+python tools/run_llvm_jit_tests.py            # 18 例：LLVM IR 交给 llvmlite 直接执行
+```
+
+- 前者需要 `tools/mars/Mars4_5.jar`（不在仓库内，自行下载）；它先用 `llvm-as` 校验文本合法性，再在 MARS 上跑 MIPS 比对输出；
+- 后者需要 Python 的 `llvmlite`，作用是把“IR 语义是否正确”和“MIPS 后端是否正确”分开定位——IR 过了但 MIPS 不过，问题就在后端。
+
 #### `config.json`
 
 告诉平台“用什么语言实现、目标代码是什么”：
@@ -736,6 +762,46 @@ python tools/mutation_sweep.py tools/samples/你的样例.sy
 
 提交时原样带上。当前代码生成作业选择 MIPS 方向（中间代码使用 LLVM IR，
 目标代码为 MIPS）；若课程阶段切换目标，改这里并同步提交目录。
+
+---
+
+### 3.7 `sysy/ir/`、`sysy/opt/`、`sysy/codegen/`：中端与后端
+
+这三个包是前端之后的一整条链路，本文只给地图，不展开细节——展开会变成另一本设计文档：
+
+```
+带语义标注的 AST
+      │
+      ▼
+  IrBuilder ─────────► IrModule（LLVM 风格内存 IR，16 个类）
+      │                    │
+      │                    ├─ Optimizer（可关，默认 O0）→ ConstantFoldingPass
+      │                    ├─ IrVerifier（不重名/入口块/形参索引/alloca 位置/初始化长度）
+      │                    │
+      │                    ├─ LlvmEmitter ──► llvm_ir.txt
+      │                    └─ MipsEmitter ──► mips.txt
+      │
+      └─ ConstEvaluator：数组长度、全局初值、case 值
+```
+
+| 包 | 关键类 | 一句话职责 |
+|---|---|---|
+| `sysy/ir/` | `IrBuilder`（955 行） | 按节点类型分派，把 AST 降低成 IR 指令序列 |
+| `sysy/ir/` | `ConstEvaluator`（253 行） | 编译期常量求值，供数组长度与初值使用 |
+| `sysy/ir/` | `IrVerifier`（198 行） | 代码生成前的结构自检，把错误挡在下游之前 |
+| `sysy/opt/` | `IrPass` / `Optimizer` / `ConstantFoldingPass` | 可插拔 pass 框架，当前只装常量折叠 |
+| `sysy/codegen/` | `LlvmEmitter`（214 行） | IR → LLVM IR 文本，类型化指针 |
+| `sysy/codegen/` | `MipsEmitter`（423 行） | IR → MIPS 汇编，MARS 系统调用完成 I/O |
+
+**要深入时读这两份：**
+
+- `AST_TO_IR.md`：从“AST 上到底有什么”讲到语句/表达式/短路/printf 的逐段 lowering，末尾附 AST 节点 → 方法对照表和完整走查；
+- `CODEGEN_ARCHITECTURE.md`：IR 设计、`IrVerifier` 的五项检查、两个后端的映射规则、优化框架、驱动接入与验证方式。
+
+**两个最容易踩的点：**
+
+1. **新增语句只改 `IrBuilder` 通常就够**，两个 emitter 是按 IR 指令类型分派的，不认 AST 语句形态。只有引入新 IR 指令时才需要动 emitter 和 `IrVerifier`。
+2. **改了前端标注就要重跑 `--opt-diff`**：`IrBuilder` 依赖语义阶段的 `opTokens` / `symbol` 标注，标注漏了不会报错，只会生成语义不对的 IR，靠 `-O0/-O1` 输出一致才能发现。
 
 ---
 
@@ -868,6 +934,53 @@ int main() {
 - 外层 `a` 在 main 作用域 2；
 - 内层 `a` 在嵌套 Block 作用域 3；
 - 内层遮蔽外层，但两者都保留在符号表里。
+
+### 4.8 同一个程序的 IR 与 MIPS
+
+前端通过后，`IrBuilder` 把同一棵 AST 降成内存 IR，两个 emitter 再各出一份文本。以 4.1 那个程序为例（`int a = 1; return a + 2;`）：
+
+`llvm_ir.txt`：
+
+```llvm
+define i32 @main() {
+entry:
+  %a.2 = alloca i32
+  store i32 1, i32* %a.2
+  %t0 = load i32, i32* %a.2
+  %t1 = add i32 %t0, 2
+  ret i32 %t1
+}
+```
+
+`mips.txt`（节选，完整版含 `.data`/运行时库声明）：
+
+```mips
+main:
+  addiu $sp, $sp, -24
+  sw $ra, 20($sp)
+  sw $fp, 16($sp)
+  move $fp, $sp
+  li $t0, 1
+  addiu $t1, $sp, 0
+  sw $t0, 0($t1)          # a = 1，变量占栈槽
+  addiu $t1, $sp, 0
+  lw $t0, 0($t1)
+  sw $t0, 4($sp)          # %t0 = load a，临时值也占栈槽
+  lw $t0, 4($sp)
+  li $t1, 2
+  addu $t2, $t0, $t1
+  sw $t2, 8($sp)          # %t1 = %t0 + 2
+  lw $v0, 8($sp)
+  move $a0, $v0
+  li $v0, 17
+  syscall                 # exit2：带返回值退出
+```
+
+对照着看能确认三件事：
+
+1. **变量和临时值都是栈槽**——没有寄存器分配，每个 `%tN` 都有独立的 `sw`/`lw`。这是 `DESIGN.md` 里明确的取舍：先保证正确，寄存器分配是后续优化。
+2. **IR 层的编号有规律**：`%a.2` 的 `.2` 是作用域号（与 `symbol.txt` 的第 2 作用域对应），`%t0`/`%t1` 按发射顺序递增——这正是“输出确定性”要求的固定编号。
+3. **两份目标都来自同一份 IR**，MIPS 不回头解析 `llvm_ir.txt`，所以改后端不会影响 LLVM 输出。
 
 ---
 
@@ -1544,16 +1657,16 @@ python tools/make_submission.py
      但如果引入新的 IR 指令，两个 emitter 和 `IrVerifier` 都要同步；
    - 新增运行时函数时，同时补 `LlvmEmitter` 的声明与 `MipsEmitter` 的系统调用映射。
 
-4. **新语句的 lowering 位置**
+5. **新语句的 lowering 位置**
    - `IrBuilder.genStmt` 加分支；
    - 新表达式在 `IrBuilder.genExpr` / `genCond`；
    - 类型映射在 `LlvmEmitter`。
 
-5. **不要在前端写 IR 逻辑**
+6. **不要在前端写 IR 逻辑**
    - 前端只负责语法/语义和必要的标注；
    - IR 生成在 `sysy/ir`，优化在 `sysy/opt`，目标代码在 `sysy/codegen`。
 
-6. **新语法如果影响运行时库/ABI**
+7. **新语法如果影响运行时库/ABI**
    - 例如新的 I/O 函数、新的参数类型，要同步 `libsysy.ll` 的声明和调用约定；
    - 参考 `DESIGN.md` 第 9 章。
 
@@ -1603,6 +1716,11 @@ python tools/make_submission.py
 | `Symbol.java` | 新类型/新符号信息（如 `constValue`、`arrayLength`） |
 | `SymbolTable.java` | 一般不改；作用域策略变化时 |
 | `SemanticAnalyzer.java` | 新语义规则/新节点检查 |
+| `sysy/ir/IrBuilder.java` | 新语句/新表达式的 lowering |
+| `sysy/ir/IrInstruction.java` / `IrOp.java` | 新增 IR 指令（需同步两个 emitter 与 `IrVerifier`） |
+| `sysy/ir/ConstEvaluator.java` | 新的编译期常量形式（如新初值形态） |
+| `sysy/opt/*` | 新增优化 pass（实现 `IrPass` 并在 `Optimizer` 注册） |
+| `sysy/codegen/LlvmEmitter.java` / `MipsEmitter.java` | 新 IR 指令、新运行时函数 |
 | `tools/samples/*.sy` | 新文法的正确样例 |
 | `tools/mutation_sweep.py` | 新分隔符需要扩展扫描时 |
 
@@ -1615,8 +1733,18 @@ javac -encoding UTF-8 -d out -sourcepath . Compiler.java
 # 运行（在放有 testfile.txt 的目录）
 java -cp <out绝对路径> Compiler -v
 
+# 开启常量折叠
+java -cp <out绝对路径> Compiler -O1
+
 # 错误恢复回归
 python tools/mutation_sweep.py
+
+# 代码生成回归（81 例，需 tools/mars/Mars4_5.jar）
+python tools/run_codegen_tests.py
+python tools/run_codegen_tests.py --opt-diff   # 追加 O0/O1 输出一致校验
+
+# LLVM IR 语义回归（18 例，需 llvmlite）
+python tools/run_llvm_jit_tests.py
 
 # 生成提交目录
 python tools/make_submission.py
@@ -1639,6 +1767,8 @@ python tools/make_submission.py
 - **Lexer**：字符变 token；
 - **Parser**：token 变 AST，负责错误恢复；
 - **SemanticAnalyzer**：AST + 符号表，负责名字/类型/作用域检查；
-- **Compiler**：串起来，决定写 error.txt 还是 symbol.txt；
-- **新增文法**：Token → AstType → Parser → Semantic → 测试；
-- **最容易被扣分的地方**：错误恢复连锁、同一行多报、行号错、漏语义分支。
+- **IrBuilder**：带标注的 AST 变内存 IR，`IrVerifier` 兜住结构错误；
+- **LlvmEmitter / MipsEmitter**：同一份 IR 出两个目标，不回头解析 LLVM 文本；
+- **Compiler**：串起来，决定写 error.txt 还是 symbol/llvm_ir/mips；
+- **新增文法**：Token → AstType → Parser → Semantic → `IrBuilder` → 测试；
+- **最容易被扣分的地方**：错误恢复连锁、同一行多报、行号错、漏语义分支、漏 `opTokens` 标注。

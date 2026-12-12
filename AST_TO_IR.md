@@ -3,7 +3,8 @@
 > **文档范围**
 >
 > 本文只讲一件事：**语义分析之后的 AST，是怎样一步步变成 `IrModule` 的**。
-> 对应代码是 `sysy/ir/IrBuilder.java`（约 950 行）和 `sysy/ir/ConstEvaluator.java`（约 250 行）。
+> 对应代码是 `sysy/ir/IrBuilder.java`（955 行）和 `sysy/ir/ConstEvaluator.java`（253 行）。
+> 文中的方法名、行数与 IR 指令清单均已对照仓库源码核对（2026-12-12）。
 >
 > 阅读本文不需要重新看词法/语法/语义的实现，只需要知道：
 > 前端最后留下了一棵**带标注的 AST**；`IrBuilder` 直接消费这棵树。

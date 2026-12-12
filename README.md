@@ -13,7 +13,7 @@
 | 中间表示 | LLVM 风格**内存 IR**（16 个类，非 SSA），可输出 LLVM IR 文本 |
 | 目标代码 | MIPS 汇编（MARS 系统调用），`config.json` 中 `objectCode = MIPS` |
 | 规模 | 5,998 行 / 37 个文件 |
-| 文档 | `DESIGN.md`（v1.1，含 ADR 决策记录）、`GUIDE.md`、`AST_TO_IR.md`、`CODEGEN_ARCHITECTURE.md` |
+| 文档 | `DESIGN.md`（v1.2，含 ADR 决策记录）、`GUIDE.md`、`AST_TO_IR.md`、`CODEGEN_ARCHITECTURE.md` |
 
 代码分布：
 
@@ -123,7 +123,7 @@ sysy-compiler/
 │   ├── codegen_tests/        带期望输出的代码生成用例
 │   ├── jit_tests/            无 I/O、直接返回结果的 LLVM 语义用例
 │   └── samples/*.sy          扫描用的正确样例
-├── DESIGN.md                 整体设计文档（v1.1）
+├── DESIGN.md                 整体设计文档（v1.2）
 ├── GUIDE.md                  项目导读与新增文法操作指南
 ├── AST_TO_IR.md              AST → IR 降低的详细说明
 ├── CODEGEN_ARCHITECTURE.md   代码生成架构
